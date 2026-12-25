@@ -1,0 +1,87 @@
+name: ByteBuddy CI & GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check JS syntax across all modules
+        run: |
+          find src sw.js -name '*.js' -print0 | xargs -0 -n1 node -c
+
+      - name: Validate JSON configs, imports, and Service Worker assets
+        run: |
+          python -c "
+          import json, os, re
+          for p in ['manifest.json', 'mobile/twa-manifest.json', 'mobile/capacitor.config.json', 'desktop/tauri.conf.json']:
+              json.load(open(p, encoding='utf-8'))
+          txt = open('sw.js', encoding='utf-8').read()
+          paths = re.findall(r'\x27\./([^\x27]+)\x27', txt)
+          missing = [p for p in paths if p and not os.path.exists(p)]
+          assert not missing, f'Missing in sw.js: {missing}'
+          broken = [
+              f'{root}/{f}->{p}'
+              for root, _, fs in os.walk('src')
+              for f in fs if f.endswith('.js')
+              for p in re.findall(r'^import\s+[\s\S]*?from\s+[\x27\x22]([^\x27\x22]+)[\x27\x22]', open(os.path.join(root, f), encoding='utf-8').read(), re.M)
+              if not os.path.exists(os.path.normpath(os.path.join(root, p)))
+          ]
+          assert not broken, f'Broken imports: {broken}'
+          print('ALL JSON, SW ASSETS & ES6 IMPORTS VERIFIED!')
+          "
+
+      - name: Build offline bundle & run headless integration suite
+        run: |
+          python tools/bundle.py
+          node tests/verify_app.js
+
+  deploy-pages:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -10,7 +10,8 @@ ByteBuddy is a light, friendly, single-page gamified coding ecosystem combining 
 
 * **Core Engine & Achievements (`src/main.js`, `src/core/`):**
   * `main.js`: `StateManager`, screen router, XP/level evolution loop, toast alerts, `ByteSound` Web Audio chime engine, `Ctrl+K` Quick Switcher palette, and PWA service worker registration.
-  * `core/api.js`: LocalStorage multi-account persistence, dual-hash password verification, and demo/admin database seeding.
+  * `core/CloudAdapter.js`: Zero-dependency Supabase REST cloud sync adapter with offline-first `localStorage` fallback.
+  * `core/api.js`: LocalStorage + optional CloudAdapter multi-account persistence, dual-hash password verification, and demo/admin database seeding.
   * `core/Achievements.js`: **14 unlockable Trophy Badges** tracking coding milestones, Active Recall, Project builds, Clan play, and Daily Vault streaks.
 * **Onboarding & Calibration (`src/sections/onboarding/`):**
   * `Onboarding.js`: Goal selector (*Career*, *Game Dev & Creative*, *School & DSA*), 6-question skill quiz, and mythological companion adoption.
