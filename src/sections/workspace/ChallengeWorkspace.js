@@ -1256,6 +1256,42 @@ export function renderWorkspace(container, stateManager) {
         editorWorkspace.appendChild(textarea);
         rightPanel.appendChild(editorWorkspace);
 
+        // Quick Touch Symbol Toolbar (helps mobile/tablet & fast coding)
+        const symbolBar = document.createElement('div');
+        symbolBar.className = 'mobile-code-toolbar';
+        const quickKeys = [
+            { label: 'Tab', insert: '    ' },
+            { label: '()', insert: '()' },
+            { label: '{}', insert: '{}' },
+            { label: '[]', insert: '[]' },
+            { label: '""', insert: '""' },
+            { label: ':', insert: ':' },
+            { label: ';', insert: ';' },
+            { label: '=', insert: ' = ' },
+            { label: '=>', insert: ' => ' },
+            { label: 'def', insert: 'def ' }
+        ];
+        symbolBar.innerHTML = quickKeys.map((k, idx) =>
+            `<button type="button" class="mobile-code-key" data-sym-idx="${idx}">${escapeHtml(k.label)}</button>`
+        ).join('');
+        symbolBar.querySelectorAll('.mobile-code-key').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.getAttribute('data-sym-idx'));
+                const snippet = quickKeys[idx]?.insert || '';
+                const start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : textarea.value.length;
+                const end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : start;
+                textarea.value = textarea.value.slice(0, start) + snippet + textarea.value.slice(end);
+                const caret = start + (snippet === '()' || snippet === '{}' || snippet === '[]' || snippet === '""' ? 1 : snippet.length);
+                if (typeof textarea.setSelectionRange === 'function') {
+                    textarea.focus();
+                    textarea.setSelectionRange(caret, caret);
+                }
+                userCode = textarea.value;
+                updateLines();
+            });
+        });
+        rightPanel.appendChild(symbolBar);
+
         // Visual Test Results Strip
         if (lastTestResults.length > 0) {
             const pillsStrip = document.createElement('div');

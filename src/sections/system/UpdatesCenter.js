@@ -1,6 +1,8 @@
 /* ==========================================================================
-   ByteBuddy - Light, Clean Software Update & Release Hub
+   ByteBuddy - Light, Clean Software Update, Cloud Sync & Release Hub
    ========================================================================== */
+
+import { CloudAdapter } from '../../core/CloudAdapter.js';
 
 export function renderUpdates(container, stateManager) {
     let updateState = 'idle'; // idle, checking, success, downloading, installing, done
@@ -58,6 +60,9 @@ export function renderUpdates(container, stateManager) {
                     <button class="btn-secondary" id="import-backup-btn">
                         <i class="fa-solid fa-file-import"></i> Restore Backup
                     </button>
+                    <button class="btn-secondary" id="cloud-config-btn">
+                        <i class="fa-solid fa-globe"></i> Global Cloud Sync ${CloudAdapter.isEnabled() ? '(Connected)' : '(Local Mode)'}
+                    </button>
                     <input type="file" id="import-backup-file" accept=".json" style="display:none;" />
                 </div>
             `;
@@ -65,6 +70,23 @@ export function renderUpdates(container, stateManager) {
 
             wrapper.querySelector('#check-updates-btn').addEventListener('click', () => {
                 startCheck();
+            });
+            wrapper.querySelector('#cloud-config-btn')?.addEventListener('click', () => {
+                const current = CloudAdapter.getConfig() || { url: '', anonKey: '' };
+                const url = typeof prompt === 'function' ? prompt('Supabase Project URL (leave blank for Local-Only mode):', current.url) : null;
+                if (url === null) return;
+                if (!url.trim()) {
+                    CloudAdapter.clearConfig();
+                    stateManager.showToast('Switched back to Local-Only storage mode.', 'info');
+                    render();
+                    return;
+                }
+                const key = typeof prompt === 'function' ? prompt('Supabase Anon Public Key:', current.anonKey) : null;
+                if (key && CloudAdapter.setConfig({ url, anonKey: key })) {
+                    CloudAdapter.pushProfile(stateManager.currentUser, stateManager.state);
+                    stateManager.showToast('Global Cloud Sync enabled! Progress & Clans will sync to Supabase. 🌐', 'success');
+                    render();
+                }
             });
             wrapper.querySelector('#export-backup-btn').addEventListener('click', () => {
                 const payload = JSON.stringify({ exportedAt: new Date().toISOString(), state: stateManager.state }, null, 2);
@@ -125,7 +147,7 @@ export function renderUpdates(container, stateManager) {
                 <i class="fa-solid fa-circle-check" style="font-size: 2.5rem; color: var(--accent-green); margin-bottom: 12px;"></i>
                 <h3 style="font-family: var(--font-header); color: var(--text-main); font-size: 1.25rem;">Your App Is Up to Date!</h3>
                 <p style="color: var(--text-muted); font-size: 0.86rem; margin: 6px 0 18px;">
-                    You are running <strong>ByteBuddy v4.5</strong> with all 24 source modules and offline bundle synchronized.
+                    You are running <strong>ByteBuddy v4.5</strong> with all 25 source modules and offline bundle synchronized.
                 </p>
                 <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                     <button class="btn-primary" id="download-updates-btn">
@@ -149,7 +171,7 @@ export function renderUpdates(container, stateManager) {
                     <i class="fa-solid fa-circle-notch animate-spin"></i>
                 </div>
                 <h4 style="font-family: var(--font-header); color: var(--text-main); font-size: 1rem; margin-bottom: 6px;">Refreshing App Cache...</h4>
-                <p style="color: var(--text-muted); font-size: 0.84rem;">Syncing ByteBuddy v4.2 assets (${progress}%)</p>
+                <p style="color: var(--text-muted); font-size: 0.84rem;">Syncing ByteBuddy v4.5 assets (${progress}%)</p>
                 <div class="bar-outer" style="margin-top: 20px; height: 8px; width: 80%; margin-left: 10%;">
                     <div class="bar-inner bar-health" style="width: ${progress}%; transition: width 0.1s ease;"></div>
                 </div>

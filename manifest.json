@@ -1,18 +1,53 @@
 {
-  "name": "ByteBuddy",
+  "id": "./",
+  "name": "ByteBuddy – Coding & Mythic Pet",
   "short_name": "ByteBuddy",
-  "description": "Your Code. Your Pet. Your Adventure. Master programming with a virtual companion.",
+  "description": "Your Code. Your Pet. Your Adventure. Master 8 programming languages with evolving mythological companions.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f8fafc",
   "theme_color": "#10b981",
+  "categories": ["education", "games", "developer"],
   "icons": [
     {
       "src": "./assets/icons/bytebuddy_app_icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/bytebuddy_app_icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Coding Academy",
+      "short_name": "Academy",
+      "url": "./index.html#academy",
+      "icons": [{ "src": "./assets/icons/bytebuddy_app_icon.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Coding Workspace",
+      "short_name": "Workspace",
+      "url": "./index.html#workspace",
+      "icons": [{ "src": "./assets/icons/bytebuddy_app_icon.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Pet Sanctuary",
+      "short_name": "Sanctuary",
+      "url": "./index.html#room",
+      "icons": [{ "src": "./assets/icons/bytebuddy_app_icon.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Battle Arena",
+      "short_name": "Arena",
+      "url": "./index.html#arena",
+      "icons": [{ "src": "./assets/icons/bytebuddy_app_icon.png", "sizes": "512x512" }]
     }
   ]
 }

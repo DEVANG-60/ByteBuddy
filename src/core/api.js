@@ -1,6 +1,8 @@
 /* ==========================================================================
-   ByteBuddy - Mock Cloud API Service for Account Synchronization
+   ByteBuddy - Cloud & Local Account Persistence API Service
    ========================================================================== */
+
+import { CloudAdapter } from './CloudAdapter.js';
 
 // Simulated Network Latency Helper
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -131,6 +133,14 @@ export const ApiService = {
             throw new Error("Invalid password credentials.");
         }
 
+        if (CloudAdapter.isEnabled()) {
+            const remote = await CloudAdapter.pullProfile(username);
+            if (remote && remote.state) {
+                user.state = remote.state;
+                this.saveDb(db);
+            }
+        }
+
         return {
             username: user.username,
             state: user.state,
@@ -161,6 +171,9 @@ export const ApiService = {
         });
 
         this.saveDb(db);
+        if (CloudAdapter.isEnabled()) {
+            CloudAdapter.pushProfile(username, stateCopy);
+        }
 
         return {
             username: username,
@@ -179,6 +192,9 @@ export const ApiService = {
         if (idx !== -1) {
             db[idx].state = state;
             this.saveDb(db);
+            if (CloudAdapter.isEnabled()) {
+                CloudAdapter.pushProfile(username, state);
+            }
             return { success: true };
         }
         

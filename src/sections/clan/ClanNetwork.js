@@ -5,6 +5,7 @@
    ========================================================================== */
 
 import { ApiService } from '../../core/api.js';
+import { CloudAdapter } from '../../core/CloudAdapter.js';
 
 const CLAN_HUB_STORAGE_KEY = 'bytebuddy_clan_hub_v1';
 
@@ -170,7 +171,22 @@ export const ClanNetwork = {
     saveHub(hub) {
         try {
             localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(hub));
+            if (CloudAdapter.isEnabled()) {
+                CloudAdapter.pushClanHub(hub);
+            }
         } catch (_) {}
+    },
+
+    async syncFromCloud(activeUser, activePet) {
+        if (!CloudAdapter.isEnabled()) return null;
+        const remote = await CloudAdapter.pullClanHub();
+        if (remote && Array.isArray(remote.clans) && remote.clans.length > 0) {
+            try {
+                localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(remote));
+            } catch (_) {}
+            return remote;
+        }
+        return this.getHub(activeUser, activePet);
     },
 
     getDisplayName(user) {
