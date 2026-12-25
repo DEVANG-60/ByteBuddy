@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByteBuddy – Your Code. Your Pet. Your Adventure.</title>
+    <!-- Fonts: Space Grotesk for gaming/tech feel, Nunito for friendly readable body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome v6 for rich indicators and symbols -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+</head>
+<body>
+    <div class="cyber-background-grid"></div>
+    <div class="cyber-glow-orb-1"></div>
+    <div class="cyber-glow-orb-2"></div>
+
+    <div id="root-app" class="app-layout hidden">
+        <!-- Glassmorphic Header / Navbar -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon-wrapper">
+                    <i class="fa-solid fa-gamepad logo-icon animate-pulse"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Byte<span>Buddy</span></h1>
+                    <p class="tagline">Your Code. Your Pet. Your Adventure.</p>
+                </div>
+            </div>
+
+            <!-- Header Nav Links -->
+            <nav class="app-nav">
+                <button class="nav-btn active" data-screen="dashboard">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </button>
+                <button class="nav-btn" data-screen="academy">
+                    <i class="fa-solid fa-graduation-cap"></i> Academy
+                </button>
+                <button class="nav-btn" data-screen="room">
+                    <i class="fa-solid fa-house-chimney-window"></i> Pet Room
+                </button>
+                <button class="nav-btn" data-screen="workspace">
+                    <i class="fa-solid fa-code"></i> Workspace
+                </button>
+                <button class="nav-btn" data-screen="arena">
+                    <i class="fa-solid fa-circle-nodes"></i> Arena
+                </button>
+                <button class="nav-btn" data-screen="social">
+                    <i class="fa-solid fa-users-rectangle"></i> Clan & Feed
+                </button>
+                <button class="nav-btn" data-screen="projects">
+                    <i class="fa-solid fa-box-open"></i> Projects
+                </button>
+                <button class="nav-btn" data-screen="updates">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Updates
+                </button>
+            </nav>
+
+            <!-- User Quick Stats Widget -->
+            <div class="header-user-status">
+                <button class="editor-btn-small" id="open-cmd-palette-btn" title="Quick Navigation & Commands (Ctrl+K)" style="padding: 6px 10px; font-weight: 700;">
+                    <i class="fa-solid fa-magnifying-glass"></i> <span class="cmd-kbd-hint">Ctrl+K</span>
+                </button>
+                <button class="editor-btn-small" id="sound-toggle-btn" title="Toggle UI & XP Sound Effects" style="padding: 6px 10px;">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button class="editor-btn-small hidden" id="pwa-install-btn" style="background: var(--accent-cyan); color: #07070e; font-weight: 700; border: none; padding: 6px 12px;">
+                    <i class="fa-solid fa-download animate-bounce"></i> Install App
+                </button>
+                <span id="header-username" style="font-weight: 600; color: var(--text-muted); font-size: 0.85rem; border-right: 1px solid var(--border-color); padding-right: 10px;">Guest</span>
+                <div class="user-badge" id="user-tier-badge">Beginner</div>
+                <div class="streak-widget" title="Care Coins Balance" style="background: #fffbeb; border-color: #fde68a; color: #b45309;">
+                    <i class="fa-solid fa-coins"></i>
+                    <span id="header-points-count">100</span>
+                </div>
+                <div class="streak-widget" title="Daily Coding Streak!">
+                    <i class="fa-solid fa-fire animate-bounce"></i>
+                    <span id="streak-count">0</span> Days
+                </div>
+                <div class="level-badge" id="user-level-badge">Lv. 1</div>
+                <button class="editor-btn-small" id="header-logout-btn" title="Reset Progress" style="padding: 8px 12px; margin-left: 5px;">
+                    <i class="fa-solid fa-arrow-rotate-left"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Screen Canvas -->
+        <main class="app-main" id="app-view">
+            <!-- Dynamic Components will render here -->
+        </main>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav class="mobile-bottom-nav">
+            <button class="mobile-nav-btn active" data-screen="dashboard">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Home</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="academy">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>Academy</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="room">
+                <i class="fa-solid fa-house-chimney-window"></i>
+                <span>Pet</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="workspace">
+                <i class="fa-solid fa-code"></i>
+                <span>Code</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="arena">
+                <i class="fa-solid fa-circle-nodes"></i>
+                <span>Arena</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="social">
+                <i class="fa-solid fa-users-rectangle"></i>
+                <span>Clan</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="projects">
+                <i class="fa-solid fa-box-open"></i>
+                <span>Build</span>
+            </button>
+            <button class="mobile-nav-btn" data-screen="updates">
+                <i class="fa-solid fa-cloud-arrow-down"></i>
+                <span>Updates</span>
+            </button>
+        </nav>
+
+        <!-- Global Toast Alert Container -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <!-- Onboarding Container (rendered separately before app loads) -->
+    <div id="onboarding-root" class="onboarding-layout">
+        <!-- Render onboarding flow here -->
+    </div>
+
+
+
+    <!-- Main Entry ES Module -->
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
