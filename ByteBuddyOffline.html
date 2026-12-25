@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ByteBuddy – Your Code. Your Pet. Your Adventure.</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="./assets/icons/bytebuddy_app_icon.png">
     <!-- Fonts: Space Grotesk for gaming/tech feel, Nunito for friendly readable body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -7878,11 +7882,15 @@ span.highlight {
         display: none;
     }
 
+    .app-header {
+        padding-top: max(8px, env(safe-area-inset-top));
+    }
+
     .mobile-bottom-nav {
         overflow-x: auto;
         justify-content: flex-start;
         gap: 2px;
-        padding: 6px 6px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     }
 
     .mobile-bottom-nav .mobile-nav-btn {
@@ -7890,6 +7898,44 @@ span.highlight {
         min-width: 56px;
         padding: 6px 4px;
     }
+}
+
+/* ==========================================
+   MOBILE CODE SYMBOL TOOLBAR & GLOBAL SYNC UI
+========================================== */
+button, .nav-btn, .mobile-nav-btn {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-code-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+}
+
+.mobile-code-key {
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: 'Fira Code', monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.mobile-code-key:hover,
+.mobile-code-key:active {
+    background: #e0f2fe;
+    border-color: #38bdf8;
 }
 
 
@@ -8038,10 +8084,131 @@ span.highlight {
     <!-- Main Entry ES Module -->
     <script>
 
+// --- BUNDLED FROM CloudAdapter.js ---
+/* ==========================================================================
+   ByteBuddy - Global Cloud Sync Adapter (Supabase REST + Local-First Cache)
+   Enables scaling across phones & PCs globally while preserving offline-first play.
+   Configure via window.BYTEBUDDY_CLOUD_CONFIG = { url, anonKey } or Updates Hub.
+   ========================================================================== */
+
+const CLOUD_CONFIG_KEY = 'bytebuddy_cloud_config';
+
+const CloudAdapter = {
+    getConfig() {
+        try {
+            if (typeof window !== 'undefined' && window.BYTEBUDDY_CLOUD_CONFIG && window.BYTEBUDDY_CLOUD_CONFIG.url) {
+                return window.BYTEBUDDY_CLOUD_CONFIG;
+            }
+            const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.url && parsed.anonKey) return parsed;
+            }
+        } catch (_) {}
+        return null;
+    },
+
+    setConfig({ url, anonKey }) {
+        const cleanUrl = String(url || '').trim().replace(/\/+$/, '');
+        const cleanKey = String(anonKey || '').trim();
+        if (!cleanUrl || !cleanKey) {
+            localStorage.removeItem(CLOUD_CONFIG_KEY);
+            return false;
+        }
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+        return true;
+    },
+
+    clearConfig() {
+        localStorage.removeItem(CLOUD_CONFIG_KEY);
+    },
+
+    isEnabled() {
+        const cfg = this.getConfig();
+        return Boolean(cfg && cfg.url && cfg.anonKey && typeof fetch === 'function');
+    },
+
+    async _request(path, options = {}) {
+        const cfg = this.getConfig();
+        if (!cfg || typeof fetch !== 'function') return null;
+        const headers = Object.assign({
+            apikey: cfg.anonKey,
+            Authorization: `Bearer ${cfg.anonKey}`,
+            'Content-Type': 'application/json'
+        }, options.headers || {});
+        const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
+            method: options.method || 'GET',
+            headers,
+            body: options.body
+        });
+        if (!res.ok) throw new Error(`Cloud sync HTTP ${res.status}`);
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+    },
+
+    async pullProfile(username) {
+        if (!this.isEnabled() || !username) return null;
+        try {
+            const rows = await this._request(`bytebuddy_profiles?username=eq.${encodeURIComponent(username)}&select=username,state,updated_at`);
+            return Array.isArray(rows) && rows[0] ? rows[0] : null;
+        } catch (_) {
+            return null;
+        }
+    },
+
+    async pushProfile(username, state) {
+        if (!this.isEnabled() || !username || username === 'LocalUser') return false;
+        try {
+            await this._request('bytebuddy_profiles?on_conflict=username', {
+                method: 'POST',
+                headers: { Prefer: 'resolution=merge-duplicates' },
+                body: JSON.stringify({
+                    username,
+                    state,
+                    updated_at: new Date().toISOString()
+                })
+            });
+            return true;
+        } catch (_) {
+            return false;
+        }
+    },
+
+    async pullClanHub() {
+        if (!this.isEnabled()) return null;
+        try {
+            const rows = await this._request('bytebuddy_clan_hub?id=eq.global&select=payload,updated_at');
+            return Array.isArray(rows) && rows[0] ? rows[0].payload : null;
+        } catch (_) {
+            return null;
+        }
+    },
+
+    async pushClanHub(hubPayload) {
+        if (!this.isEnabled() || !hubPayload) return false;
+        try {
+            await this._request('bytebuddy_clan_hub?on_conflict=id', {
+                method: 'POST',
+                headers: { Prefer: 'resolution=merge-duplicates' },
+                body: JSON.stringify({
+                    id: 'global',
+                    payload: hubPayload,
+                    updated_at: new Date().toISOString()
+                })
+            });
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+};
+
+
 // --- BUNDLED FROM api.js ---
 /* ==========================================================================
-   ByteBuddy - Mock Cloud API Service for Account Synchronization
+   ByteBuddy - Cloud & Local Account Persistence API Service
    ========================================================================== */
+
 
 // Simulated Network Latency Helper
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -8172,6 +8339,14 @@ const ApiService = {
             throw new Error("Invalid password credentials.");
         }
 
+        if (CloudAdapter.isEnabled()) {
+            const remote = await CloudAdapter.pullProfile(username);
+            if (remote && remote.state) {
+                user.state = remote.state;
+                this.saveDb(db);
+            }
+        }
+
         return {
             username: user.username,
             state: user.state,
@@ -8202,6 +8377,9 @@ const ApiService = {
         });
 
         this.saveDb(db);
+        if (CloudAdapter.isEnabled()) {
+            CloudAdapter.pushProfile(username, stateCopy);
+        }
 
         return {
             username: username,
@@ -8220,6 +8398,9 @@ const ApiService = {
         if (idx !== -1) {
             db[idx].state = state;
             this.saveDb(db);
+            if (CloudAdapter.isEnabled()) {
+                CloudAdapter.pushProfile(username, state);
+            }
             return { success: true };
         }
         
@@ -16585,6 +16766,42 @@ function renderWorkspace(container, stateManager) {
         editorWorkspace.appendChild(textarea);
         rightPanel.appendChild(editorWorkspace);
 
+        // Quick Touch Symbol Toolbar (helps mobile/tablet & fast coding)
+        const symbolBar = document.createElement('div');
+        symbolBar.className = 'mobile-code-toolbar';
+        const quickKeys = [
+            { label: 'Tab', insert: '    ' },
+            { label: '()', insert: '()' },
+            { label: '{}', insert: '{}' },
+            { label: '[]', insert: '[]' },
+            { label: '""', insert: '""' },
+            { label: ':', insert: ':' },
+            { label: ';', insert: ';' },
+            { label: '=', insert: ' = ' },
+            { label: '=>', insert: ' => ' },
+            { label: 'def', insert: 'def ' }
+        ];
+        symbolBar.innerHTML = quickKeys.map((k, idx) =>
+            `<button type="button" class="mobile-code-key" data-sym-idx="${idx}">${escapeHtml(k.label)}</button>`
+        ).join('');
+        symbolBar.querySelectorAll('.mobile-code-key').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.getAttribute('data-sym-idx'));
+                const snippet = quickKeys[idx]?.insert || '';
+                const start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : textarea.value.length;
+                const end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : start;
+                textarea.value = textarea.value.slice(0, start) + snippet + textarea.value.slice(end);
+                const caret = start + (snippet === '()' || snippet === '{}' || snippet === '[]' || snippet === '""' ? 1 : snippet.length);
+                if (typeof textarea.setSelectionRange === 'function') {
+                    textarea.focus();
+                    textarea.setSelectionRange(caret, caret);
+                }
+                userCode = textarea.value;
+                updateLines();
+            });
+        });
+        rightPanel.appendChild(symbolBar);
+
         // Visual Test Results Strip
         if (lastTestResults.length > 0) {
             const pillsStrip = document.createElement('div');
@@ -18202,7 +18419,22 @@ const ClanNetwork = {
     saveHub(hub) {
         try {
             localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(hub));
+            if (CloudAdapter.isEnabled()) {
+                CloudAdapter.pushClanHub(hub);
+            }
         } catch (_) {}
+    },
+
+    async syncFromCloud(activeUser, activePet) {
+        if (!CloudAdapter.isEnabled()) return null;
+        const remote = await CloudAdapter.pullClanHub();
+        if (remote && Array.isArray(remote.clans) && remote.clans.length > 0) {
+            try {
+                localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(remote));
+            } catch (_) {}
+            return remote;
+        }
+        return this.getHub(activeUser, activePet);
     },
 
     getDisplayName(user) {
@@ -22467,8 +22699,9 @@ function renderAdminCenter(container, stateManager) {
 
 // --- BUNDLED FROM UpdatesCenter.js ---
 /* ==========================================================================
-   ByteBuddy - Light, Clean Software Update & Release Hub
+   ByteBuddy - Light, Clean Software Update, Cloud Sync & Release Hub
    ========================================================================== */
+
 
 function renderUpdates(container, stateManager) {
     let updateState = 'idle'; // idle, checking, success, downloading, installing, done
@@ -22526,6 +22759,9 @@ function renderUpdates(container, stateManager) {
                     <button class="btn-secondary" id="import-backup-btn">
                         <i class="fa-solid fa-file-import"></i> Restore Backup
                     </button>
+                    <button class="btn-secondary" id="cloud-config-btn">
+                        <i class="fa-solid fa-globe"></i> Global Cloud Sync ${CloudAdapter.isEnabled() ? '(Connected)' : '(Local Mode)'}
+                    </button>
                     <input type="file" id="import-backup-file" accept=".json" style="display:none;" />
                 </div>
             `;
@@ -22533,6 +22769,23 @@ function renderUpdates(container, stateManager) {
 
             wrapper.querySelector('#check-updates-btn').addEventListener('click', () => {
                 startCheck();
+            });
+            wrapper.querySelector('#cloud-config-btn')?.addEventListener('click', () => {
+                const current = CloudAdapter.getConfig() || { url: '', anonKey: '' };
+                const url = typeof prompt === 'function' ? prompt('Supabase Project URL (leave blank for Local-Only mode):', current.url) : null;
+                if (url === null) return;
+                if (!url.trim()) {
+                    CloudAdapter.clearConfig();
+                    stateManager.showToast('Switched back to Local-Only storage mode.', 'info');
+                    render();
+                    return;
+                }
+                const key = typeof prompt === 'function' ? prompt('Supabase Anon Public Key:', current.anonKey) : null;
+                if (key && CloudAdapter.setConfig({ url, anonKey: key })) {
+                    CloudAdapter.pushProfile(stateManager.currentUser, stateManager.state);
+                    stateManager.showToast('Global Cloud Sync enabled! Progress & Clans will sync to Supabase. 🌐', 'success');
+                    render();
+                }
             });
             wrapper.querySelector('#export-backup-btn').addEventListener('click', () => {
                 const payload = JSON.stringify({ exportedAt: new Date().toISOString(), state: stateManager.state }, null, 2);
@@ -22593,7 +22846,7 @@ function renderUpdates(container, stateManager) {
                 <i class="fa-solid fa-circle-check" style="font-size: 2.5rem; color: var(--accent-green); margin-bottom: 12px;"></i>
                 <h3 style="font-family: var(--font-header); color: var(--text-main); font-size: 1.25rem;">Your App Is Up to Date!</h3>
                 <p style="color: var(--text-muted); font-size: 0.86rem; margin: 6px 0 18px;">
-                    You are running <strong>ByteBuddy v4.5</strong> with all 24 source modules and offline bundle synchronized.
+                    You are running <strong>ByteBuddy v4.5</strong> with all 25 source modules and offline bundle synchronized.
                 </p>
                 <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                     <button class="btn-primary" id="download-updates-btn">
@@ -22617,7 +22870,7 @@ function renderUpdates(container, stateManager) {
                     <i class="fa-solid fa-circle-notch animate-spin"></i>
                 </div>
                 <h4 style="font-family: var(--font-header); color: var(--text-main); font-size: 1rem; margin-bottom: 6px;">Refreshing App Cache...</h4>
-                <p style="color: var(--text-muted); font-size: 0.84rem;">Syncing ByteBuddy v4.2 assets (${progress}%)</p>
+                <p style="color: var(--text-muted); font-size: 0.84rem;">Syncing ByteBuddy v4.5 assets (${progress}%)</p>
                 <div class="bar-outer" style="margin-top: 20px; height: 8px; width: 80%; margin-left: 10%;">
                     <div class="bar-inner bar-health" style="width: ${progress}%; transition: width 0.1s ease;"></div>
                 </div>

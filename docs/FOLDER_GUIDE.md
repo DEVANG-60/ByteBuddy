@@ -19,7 +19,8 @@ A clean developer map of the repository so you can locate any feature, engine, b
 
 * **`src/main.js`** ➔ `StateManager`, `ByteSound` Web Audio FX, `Ctrl+K` Command Palette, navigation router, XP/evolution progression, and PWA registration.
 * **`src/core/`**
-  * `api.js` ➔ LocalStorage account database, dual-hash passwords, and cloud-sync emulation.
+  * `api.js` ➔ LocalStorage account database, dual-hash passwords, and cloud-sync integration.
+  * `CloudAdapter.js` ➔ Zero-dependency Supabase REST cloud sync adapter with automatic offline/local fallback.
   * `Achievements.js` ➔ 14 unlockable trophies with automatic evaluation and Care Coin rewards.
 * **`src/sections/onboarding/`**
   * `Onboarding.js` ➔ Goal picker, 6-question skill calibration quiz, and pet adoption.

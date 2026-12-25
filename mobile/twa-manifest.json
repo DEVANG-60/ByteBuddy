@@ -1,0 +1,44 @@
+{
+  "packageId": "com.bytebuddy.app",
+  "host": "your-bytebuddy-domain.pages.dev",
+  "name": "ByteBuddy",
+  "launcherName": "ByteBuddy",
+  "display": "standalone",
+  "themeColor": "#10b981",
+  "themeColorDark": "#0f172a",
+  "navigationColor": "#ffffff",
+  "navigationColorDark": "#0f172a",
+  "backgroundColor": "#f8fafc",
+  "enableNotifications": true,
+  "startUrl": "/index.html",
+  "iconUrl": "https://your-bytebuddy-domain.pages.dev/assets/icons/bytebuddy_app_icon.png",
+  "maskableIconUrl": "https://your-bytebuddy-domain.pages.dev/assets/icons/bytebuddy_app_icon.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android-upload-keystore.jks",
+    "alias": "bytebuddy"
+  },
+  "appVersionCode": 1,
+  "appVersionName": "4.5.0",
+  "shortcuts": [
+    {
+      "name": "Coding Academy",
+      "shortName": "Academy",
+      "url": "https://your-bytebuddy-domain.pages.dev/index.html#academy"
+    },
+    {
+      "name": "Coding Workspace",
+      "shortName": "Workspace",
+      "url": "https://your-bytebuddy-domain.pages.dev/index.html#workspace"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "orientation": "default",
+  "minSdkVersion": 24
+}

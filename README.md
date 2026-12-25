@@ -171,4 +171,5 @@ node tests/verify_app.js
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+* **[`docs/PRODUCTION_DEPLOYMENT.md`](./docs/PRODUCTION_DEPLOYMENT.md)** — Full step-by-step Play Store (`.aab` TWA/Capacitor), PC Installer (`Tauri`), Global CDN Hosting, and Supabase Cloud Sync guide.
+* Released under the [MIT License](./LICENSE).

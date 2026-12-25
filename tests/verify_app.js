@@ -203,6 +203,7 @@ const wrapped = `
 ${scriptCode}
 return {
     StateManager,
+    CloudAdapter,
     AchievementEngine,
     ApiService,
     ClanNetwork,
@@ -761,8 +762,33 @@ if (!stageHost.querySelector('#feynman-card') || stageHost.querySelector('#lesso
 
 api.renderUpdates(stageHost, sm);
 const collectHtml = (node) => [node.innerHTML || '', ...node.children.map(collectHtml)].join('');
-if (!collectHtml(stageHost).includes('v4.5') || !stageHost.querySelector('#export-backup-btn') || !stageHost.querySelector('#import-backup-btn')) {
-    throw new Error('UpdatesCenter v4.5 release notes or Save Backup/Restore controls missing');
+if (!collectHtml(stageHost).includes('v4.5') || !stageHost.querySelector('#export-backup-btn') || !stageHost.querySelector('#import-backup-btn') || !stageHost.querySelector('#cloud-config-btn')) {
+    throw new Error('UpdatesCenter v4.5 release notes, Save Backup/Restore, or Cloud Sync button missing');
+}
+
+// Verify CloudAdapter config lifecycle & Workspace Mobile Symbol Bar
+if (api.CloudAdapter.isEnabled()) {
+    throw new Error('CloudAdapter should default to disabled (Local-First) without credentials');
+}
+api.CloudAdapter.setConfig({ url: 'https://demo.supabase.co', anonKey: 'test-anon-key' });
+if (!api.CloudAdapter.isEnabled()) {
+    throw new Error('CloudAdapter failed to activate after setConfig');
+}
+api.CloudAdapter.clearConfig();
+if (api.CloudAdapter.isEnabled()) {
+    throw new Error('CloudAdapter failed to clearConfig cleanly');
+}
+
+api.renderWorkspace(stageHost, sm);
+const symKeys = stageHost.querySelectorAll('.mobile-code-key');
+if (!symKeys.length) {
+    throw new Error('Workspace mobile symbol toolbar missing');
+}
+const wsEditor = stageHost.querySelector('.editor-textarea');
+const beforeCodeLen = wsEditor.value.length;
+symKeys[1].click(); // inserts '()'
+if (wsEditor.value.length !== beforeCodeLen + 2) {
+    throw new Error('Workspace mobile symbol toolbar did not insert snippet into editor');
 }
 
 // 11. Verify Global Ctrl+K Quick Command Palette & ByteSound engine

@@ -21,6 +21,7 @@ html = re.sub(r'<link\s+rel="manifest"\s+href="manifest.json"\s*/?>', '', html)
 
 # 3. Read and merge JS files in dependencies-first order
 js_files = [
+    os.path.join(src_dir, "core", "CloudAdapter.js"),
     os.path.join(src_dir, "core", "api.js"),
     os.path.join(src_dir, "core", "Achievements.js"),
     os.path.join(src_dir, "sections", "companion", "PetSVG.js"),

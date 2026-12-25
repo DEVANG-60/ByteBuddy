@@ -17,5 +17,7 @@ __pycache__/
 # Temporary logs & exports
 *.log
 *.tmp
+*.jks
+*.keystore
 ByteBuddy_Backup_*.json
 ByteBuddy_Portfolio.html
