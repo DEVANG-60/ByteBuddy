@@ -1,0 +1,21 @@
+# OS generated
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE & Editor folders
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary logs & exports
+*.log
+*.tmp
+ByteBuddy_Backup_*.json
+ByteBuddy_Portfolio.html
