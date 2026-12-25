@@ -7920,6 +7920,109 @@ button, .nav-btn, .mobile-nav-btn {
     border-color: #38bdf8;
 }
 
+/* ==========================================
+   REAL CLAN CREATOR & LIVE CHAT ENHANCEMENTS
+========================================== */
+.clan-create-hero-btn {
+    width: 100%;
+    margin: 6px 0;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    justify-content: center;
+}
+
+.clan-meta-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.social-header-utils {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.chat-transport-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+}
+
+.chat-transport-pill.is-cloud {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.chat-transport-pill.is-server {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border: 1px solid #93c5fd;
+}
+
+.chat-transport-pill.is-local {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.chat-sidebar-dm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    margin-bottom: 4px;
+}
+
+.chat-local-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    margin: 8px 12px 0;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #78350f;
+    font-size: 0.78rem;
+}
+
+.chat-local-notice button {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid #f59e0b;
+    background: #ffffff;
+    color: #92400e;
+    font-weight: 700;
+    font-size: 0.74rem;
+    cursor: pointer;
+}
+
+.chat-bot-tag {
+    display: inline-block;
+    padding: 0 5px;
+    margin-left: 4px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 0.65rem;
+    font-weight: 800;
+}
+
 
 
 

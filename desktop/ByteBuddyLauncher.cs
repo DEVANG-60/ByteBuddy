@@ -9,6 +9,25 @@ using System.Diagnostics;
 using System.Threading;
 
 class Program {
+    private static readonly object ApiLock = new object();
+
+    static void WriteJsonResponse(HttpListenerResponse response, int statusCode, string json) {
+        response.StatusCode = statusCode;
+        response.ContentType = "application/json; charset=utf-8";
+        response.AddHeader("Access-Control-Allow-Origin", "*");
+        response.AddHeader("Cache-Control", "no-store");
+        byte[] buf = System.Text.Encoding.UTF8.GetBytes(json);
+        response.ContentLength64 = buf.Length;
+        response.OutputStream.Write(buf, 0, buf.Length);
+        response.OutputStream.Close();
+    }
+
+    static string ReadBodyString(HttpListenerRequest req) {
+        using (var reader = new StreamReader(req.InputStream, System.Text.Encoding.UTF8)) {
+            return reader.ReadToEnd();
+        }
+    }
+
     static void Main() {
         // Register server to run on Windows startup silently
         try {
@@ -35,6 +54,9 @@ class Program {
         // Start request listener thread
         ThreadPool.QueueUserWorkItem((state) => {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string dataDir = Path.Combine(baseDir, "data");
+            string hubPath = Path.Combine(dataDir, "clan_hub.json");
+            string profilesPath = Path.Combine(dataDir, "profiles_raw.json");
             while (listener.IsListening) {
                 try {
                     HttpListenerContext context = listener.GetContext();
@@ -42,6 +64,34 @@ class Program {
                     HttpListenerResponse response = context.Response;
 
                     string reqPath = request.Url.AbsolutePath;
+                    if (reqPath == "/api/ping") {
+                        WriteJsonResponse(response, 200, "{\"ok\":true,\"mode\":\"desktop\"}");
+                        continue;
+                    }
+                    if (reqPath == "/api/hub") {
+                        lock (ApiLock) {
+                            Directory.CreateDirectory(dataDir);
+                            if (request.HttpMethod == "POST") {
+                                string body = ReadBodyString(request);
+                                if (!string.IsNullOrEmpty(body)) File.WriteAllText(hubPath, body, System.Text.Encoding.UTF8);
+                            }
+                            string saved = File.Exists(hubPath) ? File.ReadAllText(hubPath, System.Text.Encoding.UTF8) : "null";
+                            WriteJsonResponse(response, 200, "{\"ok\":true,\"hub\":" + saved + "}");
+                        }
+                        continue;
+                    }
+                    if (reqPath == "/api/profiles") {
+                        lock (ApiLock) {
+                            Directory.CreateDirectory(dataDir);
+                            if (request.HttpMethod == "POST") {
+                                string body = ReadBodyString(request);
+                                if (!string.IsNullOrEmpty(body)) File.WriteAllText(profilesPath, body, System.Text.Encoding.UTF8);
+                            }
+                            string saved = File.Exists(profilesPath) ? File.ReadAllText(profilesPath, System.Text.Encoding.UTF8) : "[]";
+                            WriteJsonResponse(response, 200, "{\"ok\":true,\"profilesRaw\":" + saved + "}");
+                        }
+                        continue;
+                    }
                     if (reqPath == "/api/restart") {
                         try {
                             response.StatusCode = (int)HttpStatusCode.OK;

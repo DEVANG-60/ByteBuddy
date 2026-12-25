@@ -58,6 +58,7 @@ A clean developer map of the repository so you can locate any feature, engine, b
 ## 3. Tooling, Platforms, Assets, Tests & Docs
 
 * **`tools/bundle.py`** ➔ Cross-platform Python bundler producing `ByteBuddyOffline.html`.
+* **`tools/server.py`** ➔ Built-in Python multi-user HTTP & live Clan/Chat sync server (`/api/hub`, `/api/profiles`) allowing phones & browsers on your network to chat in real time.
 * **`desktop/`** ➔ Windows launcher C# source (`ByteBuddyLauncher.cs`) and compile script (`CompileLauncher.bat`).
 * **`mobile/`** ➔ Android application package (`ByteBuddy.apk`).
 * **`assets/icons/`** ➔ App launcher & PWA icon (`bytebuddy_app_icon.png`).

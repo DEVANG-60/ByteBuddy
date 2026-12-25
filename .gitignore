@@ -19,5 +19,6 @@ __pycache__/
 *.tmp
 *.jks
 *.keystore
+data/
 ByteBuddy_Backup_*.json
 ByteBuddy_Portfolio.html

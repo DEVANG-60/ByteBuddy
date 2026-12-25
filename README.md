@@ -22,7 +22,7 @@
 | Mode | How to Launch | Best For |
 | :--- | :--- | :--- |
 | **Instant Zero-Server (Offline)** | Double-click **`ByteBuddyOffline.html`** | Opening directly via `file:///` in any browser with zero setup |
-| **Local Dev Server / Desktop App** | Run **`LaunchByteBuddy.bat`** or **`ByteBuddy.exe`** | Full ES6 module loading, `Ctrl+K` workflows & PWA installation on `http://localhost:8000` |
+| **Local Multi-User Server** | Run **`LaunchByteBuddy.bat`**, **`ByteBuddy.exe`**, or `python tools/server.py` | Full ES6 app + **live real-user Clan Chat across phones & browsers on your LAN** |
 | **Python CLI Server** | `python -m http.server 8000` and open `http://localhost:8000` | Linux / macOS / cross-platform local hosting or GitHub Pages |
 | **Android Package** | Install **`mobile/ByteBuddy.apk`** | Native Android WebView experience |
 | **Rebuild Bundle & Run Tests** | `python tools/bundle.py` then `node tests/verify_app.js` | Rebuilding `ByteBuddyOffline.html` & verifying every screen cleanly |

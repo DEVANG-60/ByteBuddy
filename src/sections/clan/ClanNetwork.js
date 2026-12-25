@@ -1,19 +1,20 @@
 /* ==========================================================================
-   ByteBuddy - Shared Multi-User Clan Network, Custom Clans & Hosted Clan Games
+   ByteBuddy - Multi-User Clan Network, Custom Clans & Real Live Chat Engine
    Persists clans, posts, channels, real-user DMs, and hosted game leaderboards
-   in localStorage (`bytebuddy_clan_hub_v1`) with cross-tab live storage sync.
+   with cross-tab BroadcastChannel, LAN/Server REST relay & Supabase Cloud sync.
    ========================================================================== */
 
 import { ApiService } from '../../core/api.js';
 import { CloudAdapter } from '../../core/CloudAdapter.js';
 
 const CLAN_HUB_STORAGE_KEY = 'bytebuddy_clan_hub_v1';
+const REMOTE_PLAYERS_KEY = 'bytebuddy_remote_players_v1';
 
 const SEEDED_NPCS = [
-    { name: 'Alice_Coder', petName: 'Pyra', type: 'dragon', level: 4, accuracy: 94, points: 280, stage: 2, status: 'Online', color: '#f97316', isReal: false },
-    { name: 'Kira_JS', petName: 'Kitsu', type: 'kitsune', level: 3, accuracy: 88, points: 190, stage: 1, status: 'Online', color: '#a855f7', isReal: false },
-    { name: 'NeuralDev', petName: 'Lumina', type: 'kirin', level: 6, accuracy: 92, points: 410, stage: 2, status: 'In Academy', color: '#10b981', isReal: false },
-    { name: 'StormCoder', petName: 'Zephyr', type: 'griffin', level: 7, accuracy: 96, points: 580, stage: 3, status: 'In Arena', color: '#0ea5e9', isReal: false }
+    { name: 'Alice_Coder', petName: 'Pyra', type: 'dragon', level: 4, accuracy: 94, points: 280, stage: 2, status: 'Practice Bot', color: '#f97316', isReal: false, isBot: true },
+    { name: 'Kira_JS', petName: 'Kitsu', type: 'kitsune', level: 3, accuracy: 88, points: 190, stage: 1, status: 'Practice Bot', color: '#a855f7', isReal: false, isBot: true },
+    { name: 'NeuralDev', petName: 'Lumina', type: 'kirin', level: 6, accuracy: 92, points: 410, stage: 2, status: 'Practice Bot', color: '#10b981', isReal: false, isBot: true },
+    { name: 'StormCoder', petName: 'Zephyr', type: 'griffin', level: 7, accuracy: 96, points: 580, stage: 3, status: 'Practice Bot', color: '#0ea5e9', isReal: false, isBot: true }
 ];
 
 export const CLAN_GAME_QUESTIONS = {
@@ -46,6 +47,13 @@ export const CODE_SPRINT_PROMPTS = [
     'if (hp <= 0) { return "Revive Needed"; }'
 ];
 
+let liveBroadcast = null;
+try {
+    if (typeof BroadcastChannel === 'function') {
+        liveBroadcast = new BroadcastChannel('bytebuddy_clan_live');
+    }
+} catch (_) {}
+
 function nowTimeLabel() {
     const d = new Date();
     let h = d.getHours();
@@ -73,6 +81,8 @@ function buildInitialHub(activeUser, activePet) {
                 name: 'Bits & Bytes Clan',
                 emblem: '🛡️',
                 motto: 'Global ByteBuddy Developer Alliance — Collaborate, Chat & Compete!',
+                focusTopic: 'All Languages',
+                privacy: 'public',
                 founder: 'StormCoder',
                 inviteCode: 'BB-MAIN',
                 members: ['Alice_Coder', 'Kira_JS', 'NeuralDev', 'StormCoder', uName],
@@ -99,8 +109,8 @@ function buildInitialHub(activeUser, activePet) {
                 clanId: 'clan_bits_bytes',
                 author: 'NeuralDev',
                 tag: 'Tips',
-                content: `Protip for Python beginners: use \`sum(arr)\` or list comprehensions like \`[x * 2 for x in nums]\` for clean, fast code!`,
-                likes: 8,
+                content: `💡 Pro Tip: Practice 10 minutes in Academy daily & challenge your clanmates in Hosted Clan Games!`,
+                likes: 18,
                 likedBy: [],
                 comments: [],
                 time: '5 hours ago'
@@ -119,13 +129,13 @@ function buildInitialHub(activeUser, activePet) {
         ],
         channels: {
             'clan_bits_bytes:general': [
-                { id: 'g1', sender: 'Alice_Coder', text: 'Hey clan! Just cleared the Loops quest in Python! 🔥', time: '10:12 AM' },
-                { id: 'g2', sender: 'Kira_JS', text: `Nice!! Anyone hosting a Speed Quiz in Clan Games?`, time: '10:15 AM' },
-                { id: 'g3', sender: 'StormCoder', text: `Welcome! You can chat with real players or host your own Clan Game anytime 👋`, time: '10:18 AM' }
+                { id: 'g1', ts: 1001, sender: 'Alice_Coder', text: 'Hey clan! Just cleared the Loops quest in Python! 🔥', time: '10:12 AM' },
+                { id: 'g2', ts: 1002, sender: 'Kira_JS', text: `Nice!! Anyone hosting a Speed Quiz in Clan Games?`, time: '10:15 AM' },
+                { id: 'g3', ts: 1003, sender: 'StormCoder', text: `Welcome! Send a real message below—all connected players see it live! 👋`, time: '10:18 AM' }
             ],
             'clan_bits_bytes:study': [
-                { id: 's1', sender: 'NeuralDev', text: 'Need help with Python dictionaries, JS arrow functions, or DSA? Ask right here!', time: '09:40 AM' },
-                { id: 's2', sender: 'Alice_Coder', text: 'Remember in Python: equality is `==`, while JS strict equality is `===` 😊', time: '09:45 AM' }
+                { id: 's1', ts: 1004, sender: 'NeuralDev', text: 'Need help with Python dictionaries, JS arrow functions, or DSA? Ask right here!', time: '09:40 AM' },
+                { id: 's2', ts: 1005, sender: 'Alice_Coder', text: 'Remember in Python: equality is `==`, while JS strict equality is `===` 😊', time: '09:45 AM' }
             ]
         },
         games: [
@@ -150,6 +160,98 @@ function buildInitialHub(activeUser, activePet) {
 }
 
 export const ClanNetwork = {
+    getBroadcastChannel() {
+        return liveBroadcast;
+    },
+
+    mergeHubs(base, incoming) {
+        if (!base || !Array.isArray(base.clans) || base.clans.length === 0) return incoming;
+        if (!incoming || !Array.isArray(incoming.clans) || incoming.clans.length === 0) return base;
+
+        const clansMap = new Map();
+        base.clans.forEach(c => { if (c && c.id) clansMap.set(c.id, { ...c, members: [...(c.members || [])] }); });
+        incoming.clans.forEach(c => {
+            if (!c || !c.id) return;
+            if (!clansMap.has(c.id)) {
+                clansMap.set(c.id, { ...c, members: [...(c.members || [])] });
+            } else {
+                const ex = clansMap.get(c.id);
+                const members = Array.from(new Set([...(ex.members || []), ...(c.members || [])]));
+                clansMap.set(c.id, {
+                    ...ex,
+                    ...c,
+                    members,
+                    clanXp: Math.max(ex.clanXp || 0, c.clanXp || 0),
+                    questProgress: Math.max(ex.questProgress || 0, c.questProgress || 0)
+                });
+            }
+        });
+
+        const channels = {};
+        const chKeys = new Set([...Object.keys(base.channels || {}), ...Object.keys(incoming.channels || {})]);
+        chKeys.forEach(k => {
+            const seen = new Map();
+            [...(base.channels?.[k] || []), ...(incoming.channels?.[k] || [])].forEach(msg => {
+                if (!msg) return;
+                const mid = msg.id || `${msg.sender}:${msg.time}:${msg.text}`;
+                if (!seen.has(mid)) seen.set(mid, msg);
+            });
+            channels[k] = Array.from(seen.values())
+                .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+                .slice(-250);
+        });
+
+        const postsMap = new Map();
+        [...(incoming.posts || []), ...(base.posts || [])].forEach(p => {
+            if (!p || p.id == null) return;
+            if (!postsMap.has(p.id)) {
+                postsMap.set(p.id, { ...p, likedBy: [...(p.likedBy || [])], comments: [...(p.comments || [])] });
+            } else {
+                const cur = postsMap.get(p.id);
+                const likedBy = Array.from(new Set([...(cur.likedBy || []), ...(p.likedBy || [])]));
+                const cmSeen = new Set();
+                const comments = [];
+                [...(cur.comments || []), ...(p.comments || [])].forEach(cm => {
+                    const sig = `${cm.author}:${cm.text}`;
+                    if (!cmSeen.has(sig)) { cmSeen.add(sig); comments.push(cm); }
+                });
+                cur.likedBy = likedBy;
+                cur.likes = Math.max(cur.likes || 0, p.likes || 0, likedBy.length);
+                cur.comments = comments;
+            }
+        });
+        const posts = Array.from(postsMap.values()).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 150);
+
+        const gamesMap = new Map();
+        (base.games || []).forEach(g => { if (g && g.id) gamesMap.set(g.id, { ...g, leaderboard: [...(g.leaderboard || [])] }); });
+        (incoming.games || []).forEach(g => {
+            if (!g || !g.id) return;
+            if (!gamesMap.has(g.id)) {
+                gamesMap.set(g.id, { ...g, leaderboard: [...(g.leaderboard || [])] });
+            } else {
+                const ex = gamesMap.get(g.id);
+                const lbMap = new Map();
+                [...(ex.leaderboard || []), ...(g.leaderboard || [])].forEach(row => {
+                    if (!row || !row.player) return;
+                    const prev = lbMap.get(row.player);
+                    if (!prev || row.score > prev.score) lbMap.set(row.player, row);
+                });
+                gamesMap.set(g.id, {
+                    ...ex,
+                    ...g,
+                    leaderboard: Array.from(lbMap.values()).sort((a, b) => b.score - a.score || a.elapsedSec - b.elapsedSec)
+                });
+            }
+        });
+
+        return {
+            clans: Array.from(clansMap.values()),
+            posts,
+            channels,
+            games: Array.from(gamesMap.values())
+        };
+    },
+
     getHub(activeUser, activePet) {
         try {
             const raw = localStorage.getItem(CLAN_HUB_STORAGE_KEY);
@@ -164,44 +266,65 @@ export const ClanNetwork = {
             }
         } catch (_) {}
         const seed = buildInitialHub(activeUser, activePet);
-        this.saveHub(seed);
+        this.saveHub(seed, { skipRemote: true });
         return seed;
     },
 
-    saveHub(hub) {
+    saveHub(hub, opts = {}) {
         try {
             localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(hub));
-            if (CloudAdapter.isEnabled()) {
-                CloudAdapter.pushClanHub(hub);
+            if (liveBroadcast && !opts.skipBroadcast) {
+                liveBroadcast.postMessage({ type: 'hub_updated', ts: Date.now() });
+            }
+            if (!opts.skipRemote && (CloudAdapter.isEnabled() || CloudAdapter.getTransportMode() === 'server')) {
+                CloudAdapter.pushClanHub(hub, (a, b) => this.mergeHubs(a, b)).then(merged => {
+                    if (merged && Array.isArray(merged.clans)) {
+                        try {
+                            localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(merged));
+                        } catch (_) {}
+                    }
+                }).catch(() => {});
             }
         } catch (_) {}
     },
 
     async syncFromCloud(activeUser, activePet) {
-        if (!CloudAdapter.isEnabled()) return null;
-        const remote = await CloudAdapter.pullClanHub();
-        if (remote && Array.isArray(remote.clans) && remote.clans.length > 0) {
-            try {
-                localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(remote));
-            } catch (_) {}
-            return remote;
+        const mode = await CloudAdapter.detectServerTransport();
+        const myName = this.getDisplayName(activeUser);
+        if (mode !== 'local' && myName && myName !== 'You') {
+            CloudAdapter.pushProfile(myName, { user: activeUser, pet: activePet }).catch(() => {});
         }
-        return this.getHub(activeUser, activePet);
+        if (mode !== 'local') {
+            try {
+                const remoteProfiles = await CloudAdapter.listRemoteProfiles();
+                if (Array.isArray(remoteProfiles) && remoteProfiles.length > 0) {
+                    localStorage.setItem(REMOTE_PLAYERS_KEY, JSON.stringify(remoteProfiles));
+                }
+            } catch (_) {}
+            try {
+                const remoteHub = await CloudAdapter.pullClanHub();
+                const localHub = this.getHub(activeUser, activePet);
+                if (remoteHub && Array.isArray(remoteHub.clans) && remoteHub.clans.length > 0) {
+                    const merged = this.mergeHubs(localHub, remoteHub);
+                    localStorage.setItem(CLAN_HUB_STORAGE_KEY, JSON.stringify(merged));
+                    return { hub: merged, mode };
+                } else if (localHub) {
+                    await CloudAdapter.pushClanHub(localHub, (a, b) => this.mergeHubs(a, b));
+                }
+            } catch (_) {}
+        }
+        return { hub: this.getHub(activeUser, activePet), mode };
     },
 
     getDisplayName(user) {
-        return user?.username && user.username !== 'LocalUser' ? user.username : 'You';
+        return user?.username && user.username !== 'LocalUser' ? user.username : (user?.name || 'You');
     },
 
-    /**
-     * Collects all REAL users registered in local cloud DB + current active player,
-     * paired with seeded NPC clanmates so solo testing & multi-account play both feel alive.
-     */
-    getAllMembers(currentUser, currentPet) {
+    getAllMembers(currentUser, currentPet, opts = {}) {
         const myName = this.getDisplayName(currentUser);
         const realMap = new Map();
+        const now = Date.now();
 
-        // Add current player first
         realMap.set(myName.toLowerCase(), {
             name: myName,
             petName: currentPet?.name || 'Buddy',
@@ -210,43 +333,71 @@ export const ClanNetwork = {
             accuracy: currentUser?.accuracy || 100,
             points: currentUser?.points || 0,
             stage: currentPet?.stage || 1,
-            status: 'You (Online)',
+            status: 'Online Now',
             color: '#10b981',
             isReal: true,
+            isOnlineNow: true,
             isSelf: true
         });
+
+        const addRealRecord = (uname, info) => {
+            if (!uname || uname.toLowerCase() === 'admin' || realMap.has(uname.toLowerCase())) return;
+            const lastSeen = Number(info.lastSeen || 0);
+            const onlineNow = lastSeen > 0 && (now - lastSeen) < 120000;
+            realMap.set(uname.toLowerCase(), {
+                name: uname,
+                petName: info.petName || 'Buddy',
+                type: info.petType || 'kitsune',
+                level: info.level || 1,
+                accuracy: info.accuracy ?? 95,
+                points: info.points || 0,
+                stage: info.petStage || 1,
+                status: onlineNow ? 'Online Now' : 'Real Player',
+                color: onlineNow ? '#16a34a' : '#2563eb',
+                isReal: true,
+                isOnlineNow: onlineNow,
+                isSelf: false
+            });
+        };
+
+        try {
+            const remoteRaw = localStorage.getItem(REMOTE_PLAYERS_KEY);
+            if (remoteRaw) {
+                const remotes = JSON.parse(remoteRaw);
+                if (Array.isArray(remotes)) remotes.forEach(r => addRealRecord(r.username, r));
+            }
+        } catch (_) {}
 
         try {
             const db = ApiService.getDb();
             if (Array.isArray(db)) {
                 db.forEach((acct) => {
-                    const uname = acct?.username;
-                    if (!uname || uname.toLowerCase() === 'admin' || realMap.has(uname.toLowerCase())) return;
-                    const uState = acct.state?.user || {};
-                    const pState = acct.state?.pet || {};
-                    realMap.set(uname.toLowerCase(), {
-                        name: uname,
-                        petName: pState.name || 'Buddy',
-                        type: pState.type || 'kitsune',
-                        level: uState.level || 1,
-                        accuracy: uState.accuracy ?? 95,
-                        points: uState.points || 0,
-                        stage: pState.stage || 1,
-                        status: 'Real Player',
-                        color: '#2563eb',
-                        isReal: true,
-                        isSelf: false
+                    const uState = acct?.state?.user || {};
+                    const pState = acct?.state?.pet || {};
+                    addRealRecord(acct?.username, {
+                        petName: pState.name,
+                        petType: pState.type,
+                        petStage: pState.stage,
+                        level: uState.level,
+                        accuracy: uState.accuracy,
+                        points: uState.points,
+                        lastSeen: 0
                     });
                 });
             }
         } catch (_) {}
 
+        // Also include any custom DM friends stored on user profile
+        if (Array.isArray(currentUser?.customDmFriends)) {
+            currentUser.customDmFriends.forEach(fname => addRealRecord(fname, { petName: 'Companion', level: 1 }));
+        }
+
         const combined = [...realMap.values()];
-        SEEDED_NPCS.forEach((npc) => {
-            if (!realMap.has(npc.name.toLowerCase())) {
-                combined.push(npc);
-            }
-        });
+        if (opts.includeBots !== false) {
+            SEEDED_NPCS.forEach((npc) => {
+                if (!realMap.has(npc.name.toLowerCase())) combined.push(npc);
+            });
+        }
         return combined;
     },
 
@@ -264,8 +415,8 @@ export const ClanNetwork = {
         return clan;
     },
 
-    createClan(hub, { name, emblem, motto, creatorName }) {
-        const cleanName = (name || '').trim().slice(0, 28);
+    createClan(hub, { name, emblem, motto, focusTopic, privacy, questTitle, creatorName }) {
+        const cleanName = (name || '').trim().slice(0, 32);
         if (!cleanName) throw new Error('Please enter a Clan name.');
         const id = 'clan_' + cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString(36).slice(-4);
         const inviteCode = createInviteCode();
@@ -274,26 +425,30 @@ export const ClanNetwork = {
             name: cleanName,
             emblem: emblem || '🔥',
             motto: (motto || 'Building & battling together!').trim(),
+            focusTopic: focusTopic || 'All Languages',
+            privacy: privacy === 'invite' ? 'invite' : 'public',
             founder: creatorName,
             inviteCode,
             members: [creatorName],
             clanXp: 100,
             questProgress: 0,
-            questTitle: 'First 1000 Loops Sprint',
+            questTitle: (questTitle || 'First 1000 Loops Sprint').trim(),
             createdAt: new Date().toISOString()
         };
         hub.clans.unshift(newClan);
         hub.channels[`${id}:general`] = [
             {
                 id: `welcome_${Date.now()}`,
+                ts: Date.now(),
                 sender: creatorName,
-                text: `🎉 Founded **${cleanName}** (Invite Code: \`${inviteCode}\`)! Invite clanmates & let's host our first Clan Game!`,
+                text: `🎉 Founded **${cleanName}** (${newClan.focusTopic} • Invite Code: \`${inviteCode}\`)! Share this code so real players can join & chat live!`,
                 time: nowTimeLabel()
             }
         ];
         hub.channels[`${id}:study`] = [
             {
-                id: `study_${Date.now()}`,
+                id: `study_${Date.now() + 1}`,
+                ts: Date.now() + 1,
                 sender: creatorName,
                 text: `Study channel for **${cleanName}** — share code snippets using \`backticks\`!`,
                 time: nowTimeLabel()
@@ -304,7 +459,7 @@ export const ClanNetwork = {
             clanId: id,
             author: creatorName,
             tag: 'Milestone',
-            content: `🏰 Created a brand-new clan: **${cleanName}** ${emblem || '🔥'}! Join us with code \`${inviteCode}\`!`,
+            content: `🏰 Created a brand-new clan: **${cleanName}** ${emblem || '🔥'} (${newClan.focusTopic})! Join us with code \`${inviteCode}\`!`,
             likes: 1,
             likedBy: [creatorName],
             comments: [],
@@ -312,6 +467,26 @@ export const ClanNetwork = {
         });
         this.saveHub(hub);
         return newClan;
+    },
+
+    updateClanSettings(hub, clanId, actorName, { motto, questTitle, privacy, focusTopic }) {
+        const clan = hub.clans.find(c => c.id === clanId);
+        if (!clan) throw new Error('Clan not found.');
+        if (clan.founder !== actorName) throw new Error('Only the Clan Leader can edit clan settings.');
+        if (motto && motto.trim()) clan.motto = motto.trim();
+        if (questTitle && questTitle.trim()) clan.questTitle = questTitle.trim();
+        if (privacy) clan.privacy = privacy === 'invite' ? 'invite' : 'public';
+        if (focusTopic) clan.focusTopic = focusTopic;
+        this.saveHub(hub);
+        return clan;
+    },
+
+    regenerateInviteCode(hub, clanId, actorName) {
+        const clan = hub.clans.find(c => c.id === clanId);
+        if (!clan || clan.founder !== actorName) return null;
+        clan.inviteCode = createInviteCode();
+        this.saveHub(hub);
+        return clan.inviteCode;
     },
 
     joinClanByCode(hub, code, username) {
@@ -322,9 +497,10 @@ export const ClanNetwork = {
             clan.members.push(username);
             if (!Array.isArray(hub.channels[`${clan.id}:general`])) hub.channels[`${clan.id}:general`] = [];
             hub.channels[`${clan.id}:general`].push({
-                id: `join_${Date.now()}`,
+                id: `join_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                ts: Date.now(),
                 sender: username,
-                text: `👋 Just joined **${clan.name}** via invite code! Ready to collaborate!`,
+                text: `👋 Just joined **${clan.name}** via invite code! Ready to chat & collaborate!`,
                 time: nowTimeLabel()
             });
             this.saveHub(hub);
@@ -387,27 +563,33 @@ export const ClanNetwork = {
         return true;
     },
 
-    sendMessage(hub, channelKey, sender, text) {
-        if (!Array.isArray(hub.channels[channelKey])) {
-            hub.channels[channelKey] = [];
-        }
-        hub.channels[channelKey].push({
-            id: `msg_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    sendMessage(hub, channelKey, sender, text, extra = {}) {
+        if (!Array.isArray(hub.channels[channelKey])) hub.channels[channelKey] = [];
+        const msg = {
+            id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            ts: Date.now(),
             sender,
-            text,
+            petName: extra.petName || '',
+            isBot: Boolean(extra.isBot),
+            text: text.trim(),
             time: nowTimeLabel()
-        });
+        };
+        hub.channels[channelKey].push(msg);
+        if (hub.channels[channelKey].length > 250) {
+            hub.channels[channelKey] = hub.channels[channelKey].slice(-250);
+        }
         this.saveHub(hub);
+        return msg;
     },
 
     hostClanGame(hub, { clanId, hostName, title, gameType, topic, durationSec, customQuestions }) {
-        const cleanTitle = (title || 'Clan Coding Showdown').trim().slice(0, 40);
+        const cleanTitle = (title || 'Clan Coding Showdown').trim();
         const game = {
             id: `game_${Date.now().toString(36)}`,
             clanId,
             title: cleanTitle,
             host: hostName,
-            gameType: gameType || 'quiz', // 'quiz' | 'bugs' | 'sprint'
+            gameType: gameType || 'quiz',
             topic: topic || 'python',
             durationSec: Number(durationSec) || 45,
             status: 'live',
@@ -417,7 +599,6 @@ export const ClanNetwork = {
         };
         hub.games.unshift(game);
 
-        // Announce hosted game cleanly in the clan's general chat & feed
         const modeLabel = game.gameType === 'sprint' ? 'Code Sprint WPM' : (game.gameType === 'bugs' ? 'Bug Hunter Blitz' : 'Speed Coding Quiz');
         this.sendMessage(hub, `${clanId}:general`, hostName, `🎮 Hosted a live Clan Game: **${cleanTitle}** (${modeLabel})! Jump into the **Clan Games** tab to play!`);
         this.addFeedPost(hub, {

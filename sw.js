@@ -2,7 +2,7 @@
    ByteBuddy - Service Worker for PWA Offline Caching
    ========================================================================== */
 
-const CACHE_NAME = 'bytebuddy-v17';
+const CACHE_NAME = 'bytebuddy-v18';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

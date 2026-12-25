@@ -637,21 +637,58 @@ if (!sharedHub.channels[dmKey] || !sharedHub.channels[dmKey].some(m => m.sender 
     throw new Error('Shared real-user DM did not persist in ClanNetwork');
 }
 
-// Create Custom Clan
+// Create Custom Clan with Focus Track, Privacy & Quest Goal
 stageHost.querySelector('#open-create-clan-btn').click();
 const ccModal = stageHost.querySelector('#create-clan-modal');
 if (!ccModal) throw new Error('Create Clan modal did not open');
 ccModal.querySelector('#new-clan-name').value = 'Mythic Code Squad';
 ccModal.querySelector('#new-clan-emblem').value = '🐉';
+ccModal.querySelector('#new-clan-focus').value = 'Python';
+ccModal.querySelector('#new-clan-privacy').value = 'invite';
+ccModal.querySelector('#new-clan-quest').value = 'Ship 1000 Loops';
 ccModal.querySelector('#new-clan-motto').value = 'Win every coding sprint!';
 ccModal.querySelector('#submit-create-clan-btn').click();
 const updatedHubAfterCreate = api.ClanNetwork.getHub(sm.state.user, sm.state.pet);
 const createdClan = updatedHubAfterCreate.clans.find(c => c.id === sm.state.user.activeClanId);
-if (!createdClan || createdClan.name !== 'Mythic Code Squad' || !createdClan.inviteCode.startsWith('BB-')) {
-    throw new Error('Created custom clan missing name or BB- invite code');
+if (!createdClan || createdClan.name !== 'Mythic Code Squad' || !createdClan.inviteCode.startsWith('BB-') || createdClan.focusTopic !== 'Python' || createdClan.privacy !== 'invite') {
+    throw new Error('Created custom clan missing name, focusTopic, privacy, or BB- invite code');
 }
 if (!stageHost.querySelector('.guild-card').innerHTML.includes(createdClan.inviteCode)) {
     throw new Error('Guild card UI did not display new clan invite code');
+}
+
+// Verify Leader Manage Clan modal & Live Chat Setup modal
+stageHost.querySelector('#manage-clan-btn').click();
+const mcModal = stageHost.querySelector('#manage-clan-modal');
+if (!mcModal) throw new Error('Leader Manage Clan modal did not open');
+mcModal.querySelector('#edit-clan-motto').value = 'Live Real Chat Champions!';
+mcModal.querySelector('#save-manage-clan-btn').click();
+if (api.ClanNetwork.getHub(sm.state.user, sm.state.pet).clans.find(c => c.id === createdClan.id).motto !== 'Live Real Chat Champions!') {
+    throw new Error('Leader Manage Clan settings update did not persist');
+}
+
+stageHost.querySelector('#live-chat-setup-btn').click();
+const lcsModal = stageHost.querySelector('#live-chat-setup-modal');
+if (!lcsModal) throw new Error('Live Real-User Chat Setup modal did not open');
+lcsModal.querySelector('#close-live-setup-btn').click();
+
+// Verify concurrent real-user mergeHubs preserves messages from two separate devices
+const chKey = `${createdClan.id}:general`;
+const hubUserA = JSON.parse(JSON.stringify(api.ClanNetwork.getHub(sm.state.user, sm.state.pet)));
+const hubUserB = JSON.parse(JSON.stringify(hubUserA));
+hubUserA.channels[chKey].push({ id: 'msg_device_a', ts: Date.now() + 1, sender: 'Tester', text: 'From Laptop!', time: '1:00 PM' });
+hubUserB.channels[chKey].push({ id: 'msg_device_b', ts: Date.now() + 2, sender: 'Aarav_Dev', text: 'From Phone!', time: '1:00 PM' });
+const mergedMulti = api.ClanNetwork.mergeHubs(hubUserA, hubUserB);
+if (!mergedMulti.channels[chKey].some(m => m.id === 'msg_device_a') || !mergedMulti.channels[chKey].some(m => m.id === 'msg_device_b')) {
+    throw new Error('ClanNetwork.mergeHubs dropped concurrent real-user messages');
+}
+
+// Verify sending message in clan chat stays clean (no forced bot spam when Bot Replies OFF)
+const clanChatIn = stageHost.querySelector('#clan-chat-input');
+clanChatIn.value = 'Anyone online to review Python loops?';
+stageHost.querySelector('#clan-chat-send').click();
+if (stageHost.querySelector('.chat-typing-indicator')) {
+    throw new Error('Unexpected fake NPC bot typing indicator triggered while Bot Replies are OFF');
 }
 
 // Host a Clan Game with Custom Question inside our new Clan
